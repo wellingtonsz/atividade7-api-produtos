@@ -1,0 +1,1 @@
+{"description":"Projeto Prático 2 - API de Produtos: aplicação Node.js com Express que consome a API externa DummyJSON, com paginação, filtros e ordenação.","main":"app.js","name":"atividade7-api-produtos","scripts":{"start":"node app.js"},"version":"1.0.0","dependencies":{"express":"^5.3.0"}}
