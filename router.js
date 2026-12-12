@@ -1,11 +1,8 @@
 const express = require('express');
 const router = express.Router();
 
-// API externa de produtos (DummyJSON)
 const API_URL = 'https://dummyjson.com';
 
-// Seleciona apenas os atributos pedidos no enunciado,
-// já traduzindo os nomes dos campos para português.
 function formatarProduto(produto) {
   return {
     id: produto.id,
@@ -18,9 +15,6 @@ function formatarProduto(produto) {
   };
 }
 
-// Consome a API externa utilizando a Fetch API com async/await.
-// Trata as respostas HTTP com response.ok e response.status
-// e interpreta os dados recebidos com response.json().
 async function buscarNaApi(caminho) {
   const response = await fetch(`${API_URL}${caminho}`);
 
@@ -33,13 +27,11 @@ async function buscarNaApi(caminho) {
   return response.json();
 }
 
-// Valida e interpreta os parâmetros de paginação e ordenação.
-// Retorna { erro } quando algum parâmetro é inválido.
 function lerParametros(query) {
   const pagina = query.page === undefined ? 1 : Number(query.page);
   const limite = query.limit === undefined ? 10 : Number(query.limit);
-  const ordenarPor = query.ordenarPor; // 'titulo' ou 'preco'
-  const ordem = query.ordem || 'asc'; // 'asc' (crescente) ou 'desc' (decrescente)
+  const ordenarPor = query.ordenarPor;
+  const ordem = query.ordem || 'asc';
 
   if (!Number.isInteger(pagina) || pagina < 1) {
     return { erro: 'O parâmetro "page" deve ser um número inteiro maior que zero.' };
@@ -57,8 +49,6 @@ function lerParametros(query) {
   return { pagina, limite, ordenarPor, ordem };
 }
 
-// Aplica a ordenação e a paginação sobre a lista de produtos
-// e monta a resposta com os metadados da paginação.
 function montarResposta(produtos, { pagina, limite, ordenarPor, ordem }) {
   const lista = [...produtos];
 
@@ -87,13 +77,6 @@ function montarResposta(produtos, { pagina, limite, ordenarPor, ordem }) {
   };
 }
 
-// GET /api/produtos
-// Lista produtos com paginação, filtro por categoria, pesquisa por nome
-// e ordenação por título ou preço (crescente ou decrescente), combináveis.
-// Exemplos:
-//   /api/produtos?page=2&limit=5
-//   /api/produtos?categoria=beauty
-//   /api/produtos?categoria=beauty&ordenarPor=preco&ordem=desc
 router.get('/api/produtos', async (req, res) => {
   try {
     const parametros = lerParametros(req.query);
@@ -103,9 +86,6 @@ router.get('/api/produtos', async (req, res) => {
 
     const { categoria, nome } = req.query;
 
-    // Escolhe o endpoint da API externa de acordo com o filtro recebido.
-    // O parâmetro limit=0 faz a DummyJSON retornar todos os produtos
-    // correspondentes, para combinarmos filtro, ordenação e paginação aqui.
     let caminho = '/products?limit=0';
     if (nome) {
       caminho = `/products/search?q=${encodeURIComponent(nome)}&limit=0`;
@@ -116,7 +96,6 @@ router.get('/api/produtos', async (req, res) => {
     const dados = await buscarNaApi(caminho);
     let produtos = dados.products.map(formatarProduto);
 
-    // Se vieram nome E categoria, o segundo filtro é aplicado aqui.
     if (nome && categoria) {
       produtos = produtos.filter((produto) => produto.categoria === categoria);
     }
@@ -128,9 +107,6 @@ router.get('/api/produtos', async (req, res) => {
   }
 });
 
-// GET /api/produtos/buscar?nome=phone
-// Pesquisa produtos pelo nome. Também aceita paginação e ordenação.
-// (Definida antes de /api/produtos/:id para "buscar" não ser lido como id.)
 router.get('/api/produtos/buscar', async (req, res) => {
   try {
     const { nome } = req.query;
@@ -157,8 +133,6 @@ router.get('/api/produtos/buscar', async (req, res) => {
   }
 });
 
-// GET /api/produtos/:id
-// Retorna um produto específico pelo id.
 router.get('/api/produtos/:id', async (req, res) => {
   try {
     const id = Number(req.params.id);
@@ -179,8 +153,6 @@ router.get('/api/produtos/:id', async (req, res) => {
   }
 });
 
-// GET /api/categorias
-// Lista as categorias de produtos disponíveis na API externa.
 router.get('/api/categorias', async (req, res) => {
   try {
     const categorias = await buscarNaApi('/products/categories');
